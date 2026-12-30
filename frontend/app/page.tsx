@@ -9,8 +9,6 @@ import {
   Clock,
   Type,
   Loader2,
-  ArrowRight,
-  Trash2,
   CheckCircle2,
   AlertCircle,
   Cpu,
@@ -21,14 +19,11 @@ import {
   PLATFORMS,
   PLATFORM_DESCRIPTIONS,
   estimateClientDuration,
-  formatRelativeDate,
-  scoreColorClasses,
 } from "@/services/constants";
 import type {
   CategoryType,
   OllamaStatus,
   PlatformType,
-  SavedAnalysisSummary,
 } from "@/types";
 import { ErrorBanner } from "@/components/Feedback";
 
@@ -47,20 +42,18 @@ export default function ScriptInputPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [ollama, setOllama] = useState<OllamaStatus | null>(null);
-  const [savedScripts, setSavedScripts] = useState<SavedAnalysisSummary[]>([]);
 
   const metrics = useMemo(() => estimateClientDuration(script), [script]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api.ollamaStatus().catch(() => null),
-      api.listAnalyses().catch(() => []),
-    ]).then(([st, list]) => {
-      if (!active) return;
-      setOllama(st);
-      setSavedScripts(list);
-    });
+    api
+      .ollamaStatus()
+      .catch(() => null)
+      .then((st) => {
+        if (!active) return;
+        setOllama(st);
+      });
     return () => {
       active = false;
     };
@@ -104,17 +97,6 @@ export default function ScriptInputPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to generate report.");
       setAnalyzing(false);
-    }
-  };
-
-  const handleDelete = async (item: SavedAnalysisSummary) => {
-    const ok = window.confirm(`Delete "${item.title}"?`);
-    if (!ok) return;
-    try {
-      await api.deleteAnalysis(item.id);
-      setSavedScripts((prev) => prev.filter((x) => x.id !== item.id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete script.");
     }
   };
 
@@ -318,64 +300,11 @@ export default function ScriptInputPage() {
 
           {analyzing && (
             <p className="text-xs text-slate-500 text-center leading-relaxed">
-              Analyzing your script with local Ollama ({ollama?.configured_model || "qwen2.5:3b"}). First run loads the model into memory.
+              Analyzing your script with local Ollama ({ollama?.configured_model || "qwen3:0.6b"}). First run loads the model into memory.
             </p>
           )}
         </div>
       </form>
-
-      {/* Compact Saved Reports List */}
-      {savedScripts.length > 0 && (
-        <div className="vm-card p-5 sm:p-6 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-            Saved Reports ({savedScripts.length})
-          </h2>
-          <div className="divide-y divide-slate-200">
-            {savedScripts.map((item) => {
-              const badge = scoreColorClasses(item.overall_score).badge;
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={`/report?id=${item.id}`}
-                      className="text-sm font-semibold text-slate-900 hover:text-violet-700 truncate block"
-                    >
-                      {item.title}
-                    </Link>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {item.platform} • {item.category} • {item.estimated_duration} •{" "}
-                      {formatRelativeDate(item.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${badge}`}>
-                      {item.overall_score}/100
-                    </span>
-                    <Link
-                      href={`/report?id=${item.id}`}
-                      className="vm-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
-                    >
-                      Open Report
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                      aria-label="Delete report"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

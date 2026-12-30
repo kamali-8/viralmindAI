@@ -21,10 +21,10 @@ import {
 export default function SettingsPage() {
   const [form, setForm] = useState<AppSettings>({
     ollama_base_url: "http://localhost:11434",
-    ollama_model: "qwen2.5:3b",
-    ollama_timeout_seconds: 300,
+    ollama_model: "qwen3:0.6b",
+    ollama_timeout_seconds: 180,
     ollama_temperature: 0.2,
-    ollama_num_ctx: 4096,
+    ollama_num_ctx: 2048,
   });
   const [status, setStatus] = useState<OllamaStatus | null>(null);
   const [loading, setLoading] = useState(true);

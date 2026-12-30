@@ -33,10 +33,14 @@ from app.prompts.templates import (
 from app.schemas.script import (
     AIAnalysisPayload,
     CTAsResult,
+    CategoryEvaluation,
+    CategoryScores,
     DescriptionResult,
     HashtagsResult,
+    HookEvaluation,
     HookLabResult,
     ImprovedScriptResult,
+    IssueRecommendation,
     OllamaModelInfo,
     OllamaStatusResponse,
     PlatformOptimizationResult,
@@ -322,6 +326,134 @@ async def _generate_validated_json(
 # High-level AI Tasks
 # ---------------------------------------------------------------------------
 
+def _extract_opening_hook(script: str) -> str:
+    """Pull the actual opening line/sentence verbatim from the written script."""
+    text = script.strip()
+    if not text:
+        return ""
+    first_para = text.split("\n")[0].strip()
+    match = re.match(r"^(.+?[.!?])(?:\s|$)", first_para)
+    opening = match.group(1).strip() if match else first_para
+    return opening[:220]
+
+
+def _clamp_score(value: Any) -> int:
+    try:
+        return max(0, min(100, int(round(float(value)))))
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid score value: {value!r}")
+
+
+def _to_str_list(value: Any) -> List[str]:
+    if isinstance(value, list):
+        return [str(x).strip() for x in value if str(x).strip()]
+    if isinstance(value, str) and value.strip():
+        return [value.strip()]
+    return []
+
+
+def _normalize_compact_analysis(
+    parsed: dict[str, Any],
+    *,
+    script: str,
+    target_audience: str,
+) -> AIAnalysisPayload:
+    """Expand the lean CPU-friendly JSON response into the full validated AIAnalysisPayload."""
+    # Support both compact keys and legacy full keys cleanly.
+    if "category_scores" in parsed and "script_summary" in parsed:
+        return AIAnalysisPayload.model_validate(parsed)
+
+    summary = str(parsed.get("summary") or "").strip()
+    topic = str(parsed.get("topic") or "").strip()
+    if not summary or not topic:
+        raise ValueError("Missing required 'summary' or 'topic' in AI response.")
+
+    raw_scores = parsed.get("scores") or {}
+    raw_notes = parsed.get("notes") or {}
+    keys = [
+        "hook_strength",
+        "clarity",
+        "curiosity",
+        "audience_relevance",
+        "storytelling_flow",
+        "pacing",
+        "engagement",
+        "cta",
+    ]
+    cat_kwargs: dict[str, CategoryEvaluation] = {}
+    for k in keys:
+        if k not in raw_scores:
+            raise ValueError(f"Missing score for '{k}'.")
+        score = _clamp_score(raw_scores[k])
+        note = str(raw_notes.get(k) or "").strip() or f"Scored {score}/100 based on written script quality."
+        if score >= 75:
+            working = note
+            needs = "Minor optional polish only."
+        else:
+            working = "Conveys core topic intent clearly."
+            needs = note
+        cat_kwargs[k] = CategoryEvaluation(
+            score=score,
+            explanation=note,
+            what_is_working=working,
+            what_needs_improvement=needs,
+        )
+
+    raw_hook = parsed.get("hook") or {}
+    hook_eval = HookEvaluation(
+        original_hook=_extract_opening_hook(script),
+        assessment=str(raw_hook.get("assessment") or summary).strip(),
+        is_specific=bool(raw_hook.get("specific", True)),
+        creates_curiosity=bool(raw_hook.get("curiosity", False)),
+        relevant_to_topic=bool(raw_hook.get("on_topic", True)),
+    )
+
+    recs: List[IssueRecommendation] = []
+    for item in (parsed.get("fixes") or [])[:4]:
+        if not isinstance(item, dict):
+            continue
+        orig = str(item.get("original") or "").strip()
+        prob = str(item.get("problem") or "").strip()
+        repl = str(item.get("replacement") or "").strip()
+        reason = str(item.get("reason") or "").strip()
+        if orig and prob and repl:
+            recs.append(
+                IssueRecommendation(
+                    original_passage=orig,
+                    problem=prob,
+                    explanation=prob,
+                    impact_on_script="",
+                    recommended_replacement=repl,
+                    reason=reason or "Improves written clarity and viewer interest.",
+                    issue_type="objective",
+                    optional=False,
+                    priority="high" if len(recs) == 0 else "medium",
+                )
+            )
+
+    audience_clean = target_audience.strip()
+    audience_interp = (
+        audience_clean
+        if audience_clean
+        else "General audience (target audience was not specified)."
+    )
+    uncertainty = [] if audience_clean else ["Target audience was not specified; relevance score assumes a general viewer."]
+
+    return AIAnalysisPayload(
+        script_summary=summary,
+        main_topic=topic,
+        target_audience_interpretation=audience_interp,
+        uncertainty_notes=uncertainty,
+        hook_analysis=hook_eval,
+        category_scores=CategoryScores(**cat_kwargs),
+        strengths=_to_str_list(parsed.get("strengths"))[:4],
+        weaknesses=_to_str_list(parsed.get("weaknesses"))[:4],
+        improvement_priorities=_to_str_list(parsed.get("priorities"))[:4],
+        section_analysis=[],
+        recommendations=recs,
+    )
+
+
 async def analyze_script(
     *,
     title: str,
@@ -331,6 +463,7 @@ async def analyze_script(
     tone: str,
     script: str,
 ) -> Tuple[AIAnalysisPayload, str]:
+    base_url, model, timeout_seconds, temperature, num_ctx = await _ensure_ollama_ready()
     user_prompt = build_analysis_user_prompt(
         title=title,
         platform=platform,
@@ -339,11 +472,51 @@ async def analyze_script(
         tone=tone,
         script=script,
     )
-    return await _generate_validated_json(
+
+    raw_output = await _call_ollama_chat(
+        base_url=base_url,
+        model=model,
+        timeout_seconds=timeout_seconds,
+        temperature=temperature,
+        num_ctx=num_ctx,
+        num_predict=550,
         system_prompt=ANALYSIS_SYSTEM_PROMPT,
         user_prompt=user_prompt,
-        schema_cls=AIAnalysisPayload,
-        num_predict=1100,
+        response_format="json",
+    )
+
+    last_error = ""
+    for attempt in range(2):
+        json_text = _extract_json_object(raw_output)
+        try:
+            parsed = json.loads(json_text)
+            if not isinstance(parsed, dict):
+                raise ValueError("Top-level JSON must be an object.")
+            validated = _normalize_compact_analysis(
+                parsed,
+                script=script,
+                target_audience=target_audience,
+            )
+            return validated, model
+        except (json.JSONDecodeError, ValidationError, ValueError) as exc:
+            last_error = str(exc)
+            if attempt == 0:
+                repair_prompt = build_repair_prompt(raw_output, last_error)
+                raw_output = await _call_ollama_chat(
+                    base_url=base_url,
+                    model=model,
+                    timeout_seconds=timeout_seconds,
+                    temperature=0.0,
+                    num_ctx=num_ctx,
+                    num_predict=550,
+                    system_prompt=ANALYSIS_SYSTEM_PROMPT,
+                    user_prompt=repair_prompt,
+                    response_format="json",
+                )
+
+    raise AIOutputError(
+        f"The local model ('{model}') returned invalid structured JSON even after a recovery retry. "
+        f"Please try again or choose another model in Settings. Details: {last_error[:300]}"
     )
 
 

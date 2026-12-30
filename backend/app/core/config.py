@@ -19,10 +19,10 @@ class Settings(BaseSettings):
     )
 
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:3b"
-    ollama_timeout_seconds: int = 300
+    ollama_model: str = "qwen3:0.6b"
+    ollama_timeout_seconds: int = 180
     ollama_temperature: float = 0.2
-    ollama_num_ctx: int = 4096
+    ollama_num_ctx: int = 2048
 
     database_path: str = "../storage/viralmind.db"
     max_upload_size_mb: int = 5

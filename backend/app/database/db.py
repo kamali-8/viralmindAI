@@ -231,6 +231,8 @@ def create_analysis_record(
 ) -> SavedAnalysisDetail:
     now = _utc_now_iso()
     with get_connection() as conn:
+        # Keep only the latest report; do not store previous report history.
+        conn.execute("DELETE FROM analyses")
         cursor = conn.execute(
             """
             INSERT INTO analyses (
