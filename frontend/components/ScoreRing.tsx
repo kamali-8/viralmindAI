@@ -40,7 +40,7 @@ export function ScoreRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(148, 163, 184, 0.14)"
+          stroke="rgba(148, 163, 184, 0.25)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -57,10 +57,10 @@ export function ScoreRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-4xl font-bold tabular-nums tracking-tight text-white">
+        <span className="text-4xl font-bold tabular-nums tracking-tight text-slate-900">
           {clamped}
         </span>
-        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 mt-0.5">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 mt-0.5">
           / 100
         </span>
         {label && (

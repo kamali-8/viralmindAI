@@ -14,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="font-sans antialiased bg-[#070b18] text-slate-100 min-h-screen flex flex-col">
+    <html lang="en">
+      <body className="font-sans antialiased bg-white text-slate-900 min-h-screen flex flex-col">
         <Sidebar />
         <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-7">
           {children}

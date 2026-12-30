@@ -97,11 +97,11 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2.5">
-          <Settings className="h-6 w-6 text-violet-400" />
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
+          <Settings className="h-6 w-6 text-violet-600" />
           Settings
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-slate-600">
           Configure your local Ollama connection, active instruction-following model, timeout, and generation parameters.
         </p>
       </div>
@@ -114,22 +114,22 @@ export default function SettingsPage() {
         <div
           className={`rounded-2xl border p-5 space-y-3 ${
             status.connected && status.model_installed
-              ? "border-emerald-500/30 bg-emerald-500/8"
-              : "border-amber-500/35 bg-amber-500/10"
+              ? "border-emerald-200 bg-emerald-50"
+              : "border-amber-200 bg-amber-50"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               {status.connected && status.model_installed ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
               ) : (
-                <AlertCircle className="h-5 w-5 text-amber-400 shrink-0" />
+                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
               )}
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-slate-900">
                   {status.connected ? "Ollama Connected" : "Ollama Unavailable"}
                 </p>
-                <p className="text-xs text-slate-300">{status.message}</p>
+                <p className="text-xs text-slate-700">{status.message}</p>
               </div>
             </div>
             <button
@@ -148,8 +148,8 @@ export default function SettingsPage() {
           </div>
 
           {status.installed_models.length > 0 && (
-            <div className="pt-2 border-t border-white/10">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            <div className="pt-2 border-t border-slate-200">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
                 Installed Local Models
               </p>
               <div className="flex flex-wrap gap-2">
@@ -163,14 +163,14 @@ export default function SettingsPage() {
                       onClick={() => setForm({ ...form, ollama_model: m.name })}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs border transition-colors ${
                         isActive
-                          ? "border-violet-400/70 bg-violet-500/25 text-white"
-                          : "border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500"
+                          ? "border-violet-400 bg-violet-100 text-violet-800"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
                       }`}
                     >
                       <Cpu className="h-3 w-3" />
                       <span>{m.name}</span>
                       {m.size_bytes ? (
-                        <span className="text-slate-400">{formatBytes(m.size_bytes)}</span>
+                        <span className="text-slate-500">{formatBytes(m.size_bytes)}</span>
                       ) : null}
                     </button>
                   );
@@ -186,7 +186,7 @@ export default function SettingsPage() {
         <div>
           <label
             htmlFor="ollama-url"
-            className="block text-sm font-medium text-slate-200 mb-1.5"
+            className="block text-sm font-medium text-slate-700 mb-1.5"
           >
             Ollama Base URL
           </label>
@@ -204,7 +204,7 @@ export default function SettingsPage() {
         <div>
           <label
             htmlFor="ollama-model"
-            className="block text-sm font-medium text-slate-200 mb-1.5"
+            className="block text-sm font-medium text-slate-700 mb-1.5"
           >
             Ollama Model Name
           </label>
@@ -232,7 +232,7 @@ export default function SettingsPage() {
           <div>
             <label
               htmlFor="timeout"
-              className="block text-sm font-medium text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
               Timeout (seconds)
             </label>
@@ -253,7 +253,7 @@ export default function SettingsPage() {
           <div>
             <label
               htmlFor="temperature"
-              className="block text-sm font-medium text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
               Temperature
             </label>
@@ -275,7 +275,7 @@ export default function SettingsPage() {
           <div>
             <label
               htmlFor="num-ctx"
-              className="block text-sm font-medium text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
               Context Window
             </label>
