@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+
+# Environment files (keep .example templates)
+.env
+.env.local
+backend/.env
+frontend/.env.local
+*.env
+!*.env.example
+!.env.local.example
+
+# SQLite Database (may contain personal scripts)
+storage/*.db
+storage/*.db-shm
+storage/*.db-wal
+storage/*.sqlite
+storage/*.sqlite3
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
